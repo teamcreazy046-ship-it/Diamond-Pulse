@@ -77,7 +77,7 @@ async function logout(){await sb.auth.signOut();authView()}
 async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return authView();
 await loadMe();const s=await q(sb.from('settings').select('*'));ST=Object.fromEntries((s||[]).map(r=>[r.k,r.v]));
 OF=(await q(sb.from('offers').select('*').eq('active',true).order('credits')))||[];tab='main';nav();render()}
-async function loadMe(){me=await q(sb.from('profiles').select('*').single());if(me?.banned){toast('Cuenta baneada');await sb.auth.signOut();authView()}}
+async function loadMe(){const{data:{session}}=await sb.auth.getSession();me=await q(sb.from('profiles').select('*').eq('id',session.user.id).single());if(me?.banned){toast('Cuenta baneada');await sb.auth.signOut();authView()}}
 const staff=()=>me&&['admin','helper'].includes(me.role);
 function nav(){const t=[['main','Principal'],['wal','Wallet'],['per','Perfil']];if(staff())t.push(['adm','Admin']);
 $('#nav').style.display='flex';$('#nav').innerHTML=t.map(a=>`<button class="${tab==a[0]?'on':''}" onclick="go('${a[0]}')">${a[1]}</button>`).join('')}
