@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diamond Pulse · API</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--tx:#fff;--mut:#b9c8c0;--gold:#ffd166;--red:#e63946;--bd:rgba(255,255,255,.15)}
+*{box-sizing:border-box}body{margin:0;font-family:Poppins,sans-serif;color:var(--tx);background:linear-gradient(160deg,#0b2a1f,#3a0d14) fixed;line-height:1.6;padding-bottom:40px}
+.lights{height:26px;background:radial-gradient(circle at 12px 13px,var(--red) 5px,transparent 6px) 0 0/48px 26px,radial-gradient(circle at 36px 13px,var(--gold) 5px,transparent 6px) 0 0/48px 26px;animation:tw 1.5s infinite alternate}@keyframes tw{to{opacity:.4}}
+.w{max-width:760px;margin:0 auto;padding:16px}h1{font:700 42px 'Mountains of Christmas',cursive;margin:8px 0;color:var(--gold);text-align:center}
+.c{background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}h2{color:var(--gold);font-size:17px;margin:0 0 8px}
+code,pre{font-family:ui-monospace,monospace;font-size:12.5px}pre{background:rgba(0,0,0,.4);padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0}
+.m{display:inline-block;padding:2px 9px;border-radius:6px;font-weight:600;font-size:12px;background:#2a9d5c;margin-right:6px}.m.p{background:var(--red)}
+p{color:var(--mut);margin:6px 0}b{color:#fff}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left;color:var(--mut)}
+</style></head><body><div class="lights"></div><div class="w">
+<h1>Diamond Pulse API</h1><p style="text-align:center">Conecta tu web automática a la nuestra. Servidor a servidor, JSON de ida y vuelta.</p>
+<div class="c"><h2>URL base</h2><pre>https://msgwqeryjulnetxlzxmi.supabase.co/functions/v1/api</pre><p>Todas las rutas cuelgan de esta dirección. Los pedidos se pagan con los créditos de tu cuenta de revendedor.</p></div>
+<div class="c"><h2>Autenticación</h2><p>Cada petición lleva tu llave en la cabecera Authorization.</p><pre>Authorization: Bearer dp_live_xxxxxxxxxxxxxxxx</pre>
+<p><b>La llave va solo en tu servidor</b>, nunca en el navegador ni en una app. Quien la tenga puede gastar tus créditos. Si la pierdes o se filtra, pide una nueva al administrador.</p></div>
+<div class="c"><h2>Flujo recomendado</h2><p>1. Guarda las ofertas con <code>GET /offers</code>. 2. Cuando tu cliente pague, crea el pedido con <code>POST /orders</code>. 3. Consulta <code>GET /orders/{id}</code> cada 30 segundos los primeros 5 minutos y después cada 5 minutos, hasta que sea <b>completed</b> o <b>failed</b>.</p></div>
+<div class="c"><h2><span class="m">GET</span>/health</h2><p>Sin llave. Comprueba que hay servicio.</p><pre>{ "status": "ok" }</pre></div>
+<div class="c"><h2><span class="m">GET</span>/offers</h2><p>Ofertas activas. <code>id</code> es el que mandas como <code>offer_id</code>. <code>price</code> son créditos.</p>
+<pre>curl BASE/offers -H "Authorization: Bearer $KEY"
+
+{ "items": [ { "id": 1, "game": "Free Fire", "diamonds": 110, "price": 1 } ] }</pre></div>
+<div class="c"><h2><span class="m">GET</span>/balance</h2><p>Tus créditos disponibles.</p><pre>{ "credits": 50 }</pre></div>
+<div class="c"><h2><span class="m p">POST</span>/orders</h2><p>Crea un pedido y descuenta los créditos. La cabecera <b>Idempotency-Key</b> es obligatoria: usa un valor único por pedido (si reintentas con el mismo, no se duplica).</p>
+<table><tr><th>Campo</th><th>Regla</th></tr><tr><td>offer_id</td><td>Número, id de GET /offers</td></tr><tr><td>player_id</td><td>ID de Free Fire, solo números (5 a 15)</td></tr></table>
+<pre>curl -X POST BASE/orders \
+  -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: pedido-0001" \
+  -d '{ "offer_id": 1, "player_id": "123456789" }'
+
+{ "order": { "id": 57, "status": "processing", "diamonds": 110,
+  "price": 1, "player_id": "123456789", "created_at": "..." } }</pre></div>
+<div class="c"><h2><span class="m">GET</span>/orders/{id}</h2><p>Estado de un pedido tuyo.</p><pre>{ "order": { "id": 57, "status": "completed", ... } }</pre>
+<table><tr><th>status</th><th>Significado</th></tr><tr><td>processing</td><td>En proceso</td></tr><tr><td>completed</td><td>Diamantes entregados</td></tr><tr><td>failed</td><td>Rechazado. Los créditos se devuelven solos</td></tr></table></div>
+<div class="c"><h2>Errores</h2><pre>{ "error": { "code": "insufficient_credits", "message": "..." } }</pre>
+<table><tr><th>HTTP</th><th>code</th><th>Qué pasó</th></tr>
+<tr><td>400</td><td>invalid_request</td><td>Cuerpo incorrecto</td></tr><tr><td>400</td><td>idempotency_key_required</td><td>Falta la cabecera</td></tr>
+<tr><td>400</td><td>rejected</td><td>Oferta no válida o cuenta sin permiso</td></tr><tr><td>401</td><td>invalid_api_key</td><td>Llave inválida o revocada</td></tr>
+<tr><td>404</td><td>not_found</td><td>Ruta o pedido inexistente</td></tr><tr><td>409</td><td>insufficient_credits</td><td>No te alcanzan los créditos</td></tr></table></div>
+</div></body></html>
